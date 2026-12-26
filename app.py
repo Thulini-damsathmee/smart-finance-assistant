@@ -125,24 +125,105 @@ with tabs[2]:
 
         st.caption("This is an AI estimate based on a model trained using synthetic data. It is not a financial guarantee.")
 
+
 # Analytics
 with tabs[3]:
-    st.header("📊 Spending Analytics")
+    st.header("📊 Financial Analytics")
 
     df = pd.DataFrame(st.session_state.transactions)
 
     if not df.empty:
-        expenses_df = df[df["Type"] == "Expense"]
+        df["Date"] = pd.to_datetime(df["Date"])
 
-        if not expenses_df.empty:
-            st.subheader("Expenses by Category")
-            chart_data = expenses_df.groupby("Category")["Amount"].sum()
-            st.bar_chart(chart_data)
+        income_df = df[df["Type"] == "Income"]
+        expense_df = df[df["Type"] == "Expense"]
+
+        total_income = income_df["Amount"].sum()
+        total_expenses = expense_df["Amount"].sum()
+        savings = total_income - total_expenses
+
+        # Savings Summary
+        st.subheader("💰 Savings Summary")
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Income", f"Rs. {total_income:,.0f}")
+        c2.metric("Expenses", f"Rs. {total_expenses:,.0f}")
+        c3.metric("Savings", f"Rs. {savings:,.0f}")
+
+        if total_income > 0:
+            savings_rate = (savings / total_income) * 100
+            st.write(f"Savings Rate: {savings_rate:.1f}%")
+
+        st.divider()
+
+        # Monthly Income vs Expenses
+        st.subheader("📊 Monthly Income vs Expenses")
+
+        df["Month"] = df["Date"].dt.to_period("M").astype(str)
+
+        monthly = df.pivot_table(
+            index="Month",
+            columns="Type",
+            values="Amount",
+            aggfunc="sum",
+            fill_value=0
+        )
+
+        for col in ["Income", "Expense"]:
+            if col not in monthly.columns:
+                monthly[col] = 0
+
+        st.bar_chart(monthly[["Income", "Expense"]])
+
+        st.divider()
+
+        # Daily Spending Trend
+        st.subheader("📈 Daily Spending Trend")
+
+        if not expense_df.empty:
+            daily = expense_df.groupby(
+                expense_df["Date"].dt.date
+            )["Amount"].sum()
+
+            st.line_chart(daily)
+        else:
+            st.info("Add expenses to view daily spending.")
+
+        st.divider()
+
+        # Category Analysis
+        st.subheader("🍔 Expenses by Category")
+
+        if not expense_df.empty:
+            category_data = expense_df.groupby(
+                "Category"
+            )["Amount"].sum()
+
+            st.bar_chart(category_data)
+        else:
+            st.info("No expense data available yet.")
+
+        st.divider()
+
+        # CSV Download
+        st.subheader("📥 Download Your Transactions")
+
+        csv = df.drop(columns=["Month"], errors="ignore").to_csv(
+            index=False
+        ).encode("utf-8")
+
+        st.download_button(
+            label="Download Transactions CSV",
+            data=csv,
+            file_name="my_transactions.csv",
+            mime="text/csv"
+        )
 
         st.subheader("All Transactions")
         st.dataframe(df, use_container_width=True)
+
     else:
-        st.info("Add transactions to view your analytics.")
+        st.info("Add transactions to view your financial analytics.")
 
 # Budget Planner
 with tabs[4]:
