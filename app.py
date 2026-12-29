@@ -3,6 +3,7 @@ import streamlit as st
 import pandas as pd
 import joblib
 from datetime import date
+from supabase import create_client
 
 st.set_page_config(
     page_title="Smart Finance Assistant",
@@ -16,15 +17,154 @@ def load_model():
 
 model = load_model()
 
-if "transactions" not in st.session_state:
-    st.session_state.transactions = []
+# Initialize session state
+defaults = {
+    "access_token": None,
+    "refresh_token": None,
+    "transactions": [],
+    "goal": 0.0
+}
 
-if "goal" not in st.session_state:
-    st.session_state.goal = 0.0
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+# Supabase connection
+try:
+    supabase = create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"]
+    )
+except Exception as e:
+    st.error("Supabase connection failed. Please check Streamlit Secrets.")
+    st.stop()
+
+# Restore authenticated session
+if st.session_state.access_token and st.session_state.refresh_token:
+    try:
+        session = supabase.auth.set_session(
+            st.session_state.access_token,
+            st.session_state.refresh_token
+        )
+        if session.session:
+            st.session_state.access_token = session.session.access_token
+            st.session_state.refresh_token = session.session.refresh_token
+    except Exception:
+        st.session_state.access_token = None
+        st.session_state.refresh_token = None
+
+# Login / Sign Up
+if not st.session_state.access_token:
+
+    st.title("💰 Smart Finance Assistant")
+    st.subheader("AI-Based Personal Finance Management")
+    st.write("Please login or create an account to continue.")
+
+    mode = st.radio(
+        "Choose an option",
+        ["Login", "Sign Up"],
+        horizontal=True
+    )
+
+    with st.form("auth_form"):
+        email = st.text_input("Email address")
+        password = st.text_input("Password", type="password")
+        submit = st.form_submit_button(
+            "Login" if mode == "Login" else "Create Account",
+            use_container_width=True
+        )
+
+        if submit:
+            if not email or not password:
+                st.warning("Please enter your email and password.")
+            else:
+                try:
+                    if mode == "Login":
+                        response = supabase.auth.sign_in_with_password({
+                            "email": email,
+                            "password": password
+                        })
+                    else:
+                        response = supabase.auth.sign_up({
+                            "email": email,
+                            "password": password
+                        })
+
+                    if response.session:
+                        st.session_state.access_token = (
+                            response.session.access_token
+                        )
+                        st.session_state.refresh_token = (
+                            response.session.refresh_token
+                        )
+                        st.success("Account authenticated successfully!")
+                        st.rerun()
+                    elif mode == "Sign Up":
+                        st.success(
+                            "Account created. Please login with your details."
+                        )
+                    else:
+                        st.error("Login was not completed.")
+
+                except Exception as e:
+                    st.error(f"Authentication error: {e}")
+
+    st.stop()
+
+# Restore current user session in Supabase client
+try:
+    supabase.auth.set_session(
+        st.session_state.access_token,
+        st.session_state.refresh_token
+    )
+    current_user = supabase.auth.get_user().user
+except Exception:
+    st.session_state.access_token = None
+    st.session_state.refresh_token = None
+    st.rerun()
+
+user_id = str(current_user.id)
+
+# Load this user's transactions from database
+try:
+    result = (
+        supabase.table("transactions")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("transaction_date", desc=False)
+        .execute()
+    )
+
+    st.session_state.transactions = [
+        {
+            "Date": pd.to_datetime(row["transaction_date"]).date(),
+            "Type": row["transaction_type"],
+            "Category": row["category"],
+            "Amount": float(row["amount"])
+        }
+        for row in result.data
+    ]
+
+except Exception as e:
+    st.error(f"Could not load transactions: {e}")
+    st.stop()
 
 st.title("💰 Smart Finance Assistant")
 st.subheader("AI-Based Personal Finance Management")
 st.caption("Manage your money smarter with AI.")
+
+st.write(f"Logged in as: {current_user.email}")
+
+if st.button("Logout"):
+    try:
+        supabase.auth.sign_out()
+    except Exception:
+        pass
+
+    st.session_state.access_token = None
+    st.session_state.refresh_token = None
+    st.session_state.transactions = []
+    st.rerun()
 
 tabs = st.tabs([
     "🏠 Dashboard",
@@ -66,7 +206,9 @@ with tabs[1]:
     st.header("Income & Expense Tracker")
 
     with st.form("transaction_form"):
-        trans_type = st.selectbox("Transaction Type", ["Income", "Expense"])
+        trans_type = st.selectbox(
+            "Transaction Type", ["Income", "Expense"]
+        )
         category = st.selectbox(
             "Category",
             ["Salary", "Freelance", "Food", "Transport",
@@ -74,17 +216,25 @@ with tabs[1]:
         )
         amount = st.number_input("Amount (Rs.)", min_value=0.0)
         trans_date = st.date_input("Date", value=date.today())
+
         submitted = st.form_submit_button("Add Transaction")
 
         if submitted:
             if amount > 0:
-                st.session_state.transactions.append({
-                    "Date": trans_date,
-                    "Type": trans_type,
-                    "Category": category,
-                    "Amount": amount
-                })
-                st.success("Transaction added successfully!")
+                try:
+                    supabase.table("transactions").insert({
+                        "user_id": user_id,
+                        "transaction_type": trans_type,
+                        "category": category,
+                        "amount": amount,
+                        "transaction_date": trans_date.isoformat()
+                    }).execute()
+
+                    st.success("Transaction saved permanently!")
+                    st.rerun()
+
+                except Exception as e:
+                    st.error(f"Could not save transaction: {e}")
             else:
                 st.warning("Please enter an amount greater than zero.")
 
@@ -100,11 +250,21 @@ with tabs[2]:
     st.header("🤖 AI Cash Shortfall Prediction")
     st.write("Estimate your risk of running out of money within 7 days.")
 
-    balance_input = st.number_input("Current Balance (Rs.)", value=25000.0)
-    income_input = st.number_input("Today's Income (Rs.)", value=0.0)
-    expense_input = st.number_input("Today's Expenses (Rs.)", value=1000.0)
-    avg_expense = st.number_input("Average Daily Expense - Last 7 Days", value=1000.0)
-    avg_income = st.number_input("Average Daily Income - Last 7 Days", value=500.0)
+    balance_input = st.number_input(
+        "Current Balance (Rs.)", value=25000.0
+    )
+    income_input = st.number_input(
+        "Today's Income (Rs.)", value=0.0
+    )
+    expense_input = st.number_input(
+        "Today's Expenses (Rs.)", value=1000.0
+    )
+    avg_expense = st.number_input(
+        "Average Daily Expense - Last 7 Days", value=1000.0
+    )
+    avg_income = st.number_input(
+        "Average Daily Income - Last 7 Days", value=500.0
+    )
 
     if st.button("Predict My Risk"):
         features = pd.DataFrame([{
@@ -118,13 +278,19 @@ with tabs[2]:
         prediction = model.predict(features)[0]
 
         if prediction == 1:
-            st.error("⚠️ High Risk: You may face a cash shortfall within 7 days.")
+            st.error(
+                "⚠️ High Risk: You may face a cash shortfall within 7 days."
+            )
             st.write("Consider reducing unnecessary expenses.")
         else:
-            st.success("✅ Low Risk: Your predicted shortfall risk is low.")
+            st.success(
+                "✅ Low Risk: Your predicted shortfall risk is low."
+            )
 
-        st.caption("This is an AI estimate based on a model trained using synthetic data. It is not a financial guarantee.")
-
+        st.caption(
+            "This is an AI estimate based on a model trained using "
+            "synthetic data. It is not a financial guarantee."
+        )
 
 # Analytics
 with tabs[3]:
@@ -142,7 +308,6 @@ with tabs[3]:
         total_expenses = expense_df["Amount"].sum()
         savings = total_income - total_expenses
 
-        # Savings Summary
         st.subheader("💰 Savings Summary")
 
         c1, c2, c3 = st.columns(3)
@@ -156,7 +321,6 @@ with tabs[3]:
 
         st.divider()
 
-        # Monthly Income vs Expenses
         st.subheader("📊 Monthly Income vs Expenses")
 
         df["Month"] = df["Date"].dt.to_period("M").astype(str)
@@ -177,40 +341,35 @@ with tabs[3]:
 
         st.divider()
 
-        # Daily Spending Trend
         st.subheader("📈 Daily Spending Trend")
 
         if not expense_df.empty:
             daily = expense_df.groupby(
                 expense_df["Date"].dt.date
             )["Amount"].sum()
-
             st.line_chart(daily)
         else:
             st.info("Add expenses to view daily spending.")
 
         st.divider()
 
-        # Category Analysis
         st.subheader("🍔 Expenses by Category")
 
         if not expense_df.empty:
             category_data = expense_df.groupby(
                 "Category"
             )["Amount"].sum()
-
             st.bar_chart(category_data)
         else:
             st.info("No expense data available yet.")
 
         st.divider()
 
-        # CSV Download
         st.subheader("📥 Download Your Transactions")
 
-        csv = df.drop(columns=["Month"], errors="ignore").to_csv(
-            index=False
-        ).encode("utf-8")
+        csv = df.drop(
+            columns=["Month"], errors="ignore"
+        ).to_csv(index=False).encode("utf-8")
 
         st.download_button(
             label="Download Transactions CSV",
@@ -284,4 +443,4 @@ with tabs[5]:
 st.divider()
 st.caption("Smart Finance Assistant | AI Final Project")
 
-    
+      
