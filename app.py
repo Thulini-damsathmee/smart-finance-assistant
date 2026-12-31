@@ -248,7 +248,7 @@ pages = [
 nav_cols = st.columns(6)
 
 for i, page in enumerate(pages):
-    if nav_cols[i].button(page, use_container_width=True):
+  if nav_cols[i].button(page, use_container_width=True, key=f"nav_{i}"):
         st.session_state.selected_page = page
         st.rerun()
 
@@ -259,28 +259,29 @@ st.subheader("🚀 Quick Access")
 
 q1, q2, q3 = st.columns(3)
 
-if q1.button("💰 Transactions", use_container_width=True):
+if q1.button("💰 Transactions", use_container_width=True, key="quick_transactions"):
     st.session_state.selected_page = "💰 Transactions"
     st.rerun()
 
-if q2.button("🤖 AI Prediction", use_container_width=True):
+if q2.button("🤖 AI Prediction", use_container_width=True, key="quick_ai"):
     st.session_state.selected_page = "🤖 AI Prediction"
     st.rerun()
 
-if q3.button("📊 Analytics", use_container_width=True):
+if q3.button("📊 Analytics", use_container_width=True, key="quick_analytics"):
     st.session_state.selected_page = "📊 Analytics"
     st.rerun()
 
 q4, q5 = st.columns(2)
 
-if q4.button("🎯 Budget Planner", use_container_width=True):
+if q4.button("🎯 Budget Planner", use_container_width=True, key="quick_budget"):
     st.session_state.selected_page = "🎯 Budget Planner"
     st.rerun()
 
-if q5.button("💎 Savings Goals", use_container_width=True):
+if q5.button("💎 Savings Goals", use_container_width=True, key="quick_savings"):
     st.session_state.selected_page = "💎 Savings Goals"
     st.rerun()
-    df = pd.DataFrame(st.session_state.transactions)
+
+
 
     if not df.empty:
         income = df[df["Type"] == "Income"]["Amount"].sum()
