@@ -297,7 +297,11 @@ if st.session_state.selected_page == "💰 Transactions":
             ["Salary", "Freelance", "Food", "Transport",
              "Rent", "Utilities", "Shopping", "Other"]
         )
-        amount = st.number_input("Amount (Rs.)", min_value=0.0)
+        amount = st.number_input(
+    "Amount (Rs.)",
+    min_value=0.0,
+    step=100.0
+)
         trans_date = st.date_input("Date", value=date.today())
 
         submitted = st.form_submit_button("Add Transaction")
