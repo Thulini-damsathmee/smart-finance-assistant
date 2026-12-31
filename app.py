@@ -233,19 +233,53 @@ if st.button("Logout"):
 
     st.rerun()
 
-tabs = st.tabs([
+if "selected_page" not in st.session_state:
+    st.session_state.selected_page = "🏠 Dashboard"
+
+pages = [
     "🏠 Dashboard",
     "💰 Transactions",
     "🤖 AI Prediction",
     "📊 Analytics",
     "🎯 Budget Planner",
     "💎 Savings Goals"
-])
+]
+
+nav_cols = st.columns(6)
+
+for i, page in enumerate(pages):
+    if nav_cols[i].button(page, use_container_width=True):
+        st.session_state.selected_page = page
+        st.rerun()
 
 # Dashboard
-with tabs[0]:
+if st.session_state.selected_page == "🏠 Dashboard":
     st.header("Financial Dashboard")
+st.subheader("🚀 Quick Access")
 
+q1, q2, q3 = st.columns(3)
+
+if q1.button("💰 Transactions", use_container_width=True):
+    st.session_state.selected_page = "💰 Transactions"
+    st.rerun()
+
+if q2.button("🤖 AI Prediction", use_container_width=True):
+    st.session_state.selected_page = "🤖 AI Prediction"
+    st.rerun()
+
+if q3.button("📊 Analytics", use_container_width=True):
+    st.session_state.selected_page = "📊 Analytics"
+    st.rerun()
+
+q4, q5 = st.columns(2)
+
+if q4.button("🎯 Budget Planner", use_container_width=True):
+    st.session_state.selected_page = "🎯 Budget Planner"
+    st.rerun()
+
+if q5.button("💎 Savings Goals", use_container_width=True):
+    st.session_state.selected_page = "💎 Savings Goals"
+    st.rerun()
     df = pd.DataFrame(st.session_state.transactions)
 
     if not df.empty:
@@ -269,7 +303,7 @@ with tabs[0]:
         st.dataframe(df.tail(5), use_container_width=True)
 
 # Transactions
-with tabs[1]:
+if st.session_state.selected_page == "💰 Transactions":
     st.header("Income & Expense Tracker")
 
     with st.form("transaction_form"):
@@ -313,7 +347,7 @@ with tabs[1]:
         )
 
 # AI Prediction
-with tabs[2]:
+if st.session_state.selected_page == "🤖 AI Prediction":
     st.header("🤖 AI Cash Shortfall Prediction")
     st.write("Estimate your risk of running out of money within 7 days.")
 
@@ -360,7 +394,7 @@ with tabs[2]:
         )
 
 # Analytics
-with tabs[3]:
+if st.session_state.selected_page == "📊 Analytics":
     st.header("📊 Financial Analytics")
 
     df = pd.DataFrame(st.session_state.transactions)
@@ -448,7 +482,7 @@ with tabs[3]:
         st.info("Add transactions to view your financial analytics.")
 
 # Budget Planner
-with tabs[4]:
+if st.session_state.selected_page == "🎯 Budget Planner":
     st.header("🎯 Monthly Budget Planner")
 
     budget = st.number_input(
@@ -490,7 +524,7 @@ with tabs[4]:
             st.success("Monthly budget saved permanently!")
 
 # Savings Goals
-with tabs[5]:
+if st.session_state.selected_page == "💎 Savings Goals":
     st.header("💎 Savings Goal Tracker")
 
     goal = st.number_input(
