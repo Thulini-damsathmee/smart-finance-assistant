@@ -336,8 +336,7 @@ if st.session_state.selected_page == "💰 Transactions":
 if st.session_state.selected_page == "🤖 AI Prediction":
     st.header("🤖 AI Cash Shortfall Prediction")
     st.write("Estimate your risk of running out of money within 7 days.")
-
-      balance_input = st.number_input(
+ balance_input = st.number_input(
         "Current Balance (Rs.)",
         value=25000.0,
         step=100.0
