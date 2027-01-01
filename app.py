@@ -512,20 +512,20 @@ if st.session_state.selected_page == "🎯 Budget Planner":
 if st.session_state.selected_page == "💎 Savings Goals":
     st.header("💎 Savings Goal Tracker")
 
-    goal = st.number_input(
-        "Your Savings Goal (Rs.)",
-        min_value=0.0,
-        value=st.session_state.goal,
-        key="goal_input"
-    )
-
+   goal = st.number_input(
+    "Your Savings Goal (Rs.)",
+    min_value=0.0,
+    step=100.0,
+    value=st.session_state.goal,
+    key="goal_input"
+)
     saved = st.number_input(
-        "Amount Saved So Far (Rs.)",
-        min_value=0.0,
-        value=st.session_state.saved_amount,
-        key="saved_input"
-    )
-
+    "Amount Saved So Far (Rs.)",
+    min_value=0.0,
+    step=100.0,
+    value=st.session_state.saved_amount,
+    key="saved_input"
+)
     if goal > 0:
         progress = min(saved / goal, 1.0)
     else:
