@@ -470,14 +470,13 @@ if st.session_state.selected_page == "📊 Analytics":
 # Budget Planner
 if st.session_state.selected_page == "🎯 Budget Planner":
     st.header("🎯 Monthly Budget Planner")
-
-    budget = st.number_input(
-        "Set Your Monthly Budget (Rs.)",
-        min_value=0.0,
-        value=st.session_state.monthly_budget,
-        key="budget_input"
-    )
-
+budget = st.number_input(
+    "Set Your Monthly Budget (Rs.)",
+    min_value=0.0,
+    value=st.session_state.monthly_budget,
+    step=100.0,
+    key="budget_input"
+)
     df = pd.DataFrame(st.session_state.transactions)
 
     if not df.empty:
