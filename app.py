@@ -337,20 +337,34 @@ if st.session_state.selected_page == "🤖 AI Prediction":
     st.header("🤖 AI Cash Shortfall Prediction")
     st.write("Estimate your risk of running out of money within 7 days.")
 
-    balance_input = st.number_input(
-        "Current Balance (Rs.)", value=25000.0
+      balance_input = st.number_input(
+        "Current Balance (Rs.)",
+        value=25000.0,
+        step=100.0
     )
+
     income_input = st.number_input(
-        "Today's Income (Rs.)", value=0.0
+        "Today's Income (Rs.)",
+        value=0.0,
+        step=100.0
     )
+
     expense_input = st.number_input(
-        "Today's Expenses (Rs.)", value=1000.0
+        "Today's Expenses (Rs.)",
+        value=1000.0,
+        step=100.0
     )
+
     avg_expense = st.number_input(
-        "Average Daily Expense - Last 7 Days", value=1000.0
+        "Average Daily Expense - Last 7 Days",
+        value=1000.0,
+        step=100.0
     )
+
     avg_income = st.number_input(
-        "Average Daily Income - Last 7 Days", value=500.0
+        "Average Daily Income - Last 7 Days",
+        value=500.0,
+        step=100.0
     )
 
     if st.button("Predict My Risk"):
