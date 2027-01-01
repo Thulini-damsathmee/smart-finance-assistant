@@ -512,20 +512,22 @@ if st.session_state.selected_page == "🎯 Budget Planner":
 if st.session_state.selected_page == "💎 Savings Goals":
     st.header("💎 Savings Goal Tracker")
 
-   goal = st.number_input(
-    "Your Savings Goal (Rs.)",
-    min_value=0.0,
-    step=100.0,
-    value=st.session_state.goal,
-    key="goal_input"
-)
+    goal = st.number_input(
+        "Your Savings Goal (Rs.)",
+        min_value=0.0,
+        step=100.0,
+        value=st.session_state.goal,
+        key="goal_input"
+    )
+
     saved = st.number_input(
-    "Amount Saved So Far (Rs.)",
-    min_value=0.0,
-    step=100.0,
-    value=st.session_state.saved_amount,
-    key="saved_input"
-)
+        "Amount Saved So Far (Rs.)",
+        min_value=0.0,
+        step=100.0,
+        value=st.session_state.saved_amount,
+        key="saved_input"
+    )
+
     if goal > 0:
         progress = min(saved / goal, 1.0)
     else:
@@ -539,12 +541,14 @@ if st.session_state.selected_page == "💎 Savings Goals":
         st.success("Congratulations! You reached your savings goal!")
 
     if st.button("Save Savings Goal"):
-        if save_financial_settings(
+        save_financial_settings(
             goal,
             saved,
             st.session_state.monthly_budget
-        ):
-            st.success("Savings goal saved permanently!")
+        )
+        st.session_state.goal = goal
+        st.session_state.saved_amount = saved
+        st.success("Savings goal saved permanently!")
 
 st.divider()
 st.caption("Smart Finance Assistant | AI Final Project")
